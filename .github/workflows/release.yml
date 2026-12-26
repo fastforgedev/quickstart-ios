@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - "v*"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-check:
+    name: Build check (iOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Fastforge
+        uses: fastforgedev/actions/setup@main
+
+      # Unsigned build check for CI without Apple signing certificates.
+      # To archive and export a signed IPA with Fastforge, configure Apple
+      # signing secrets (APPLE_CERTIFICATE_BASE64, APPLE_CERTIFICATE_PASSWORD,
+      # APPLE_PROVISIONING_PROFILE_BASE64, APPLE_TEAM_ID) and run:
+      #
+      # - name: Package iOS IPA
+      #   uses: fastforgedev/actions/package@main
+      #   with:
+      #     platform: ios
+      #     target: ipa
+      #     build-args: "project=QuickstartIOS.xcodeproj,scheme=QuickstartIOS,configuration=Release,export-options-plist=ExportOptions.plist"
+      #     build-settings: '{"DEVELOPMENT_TEAM":"YOUR_TEAM_ID"}'
+      #
+      # - name: Publish to App Store Connect
+      #   uses: fastforgedev/actions/publish@main
+      #   env:
+      #     APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      #     APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      #     APP_STORE_CONNECT_KEY_PATH: ${{ runner.temp }}/AuthKey.p8
+      #   with:
+      #     path: ${{ steps.package.outputs.artifact-paths }}
+      #     target: appstore
+      - name: Build iOS (unsigned CI check)
+        run: |
+          xcodebuild \
+            -project QuickstartIOS.xcodeproj \
+            -scheme QuickstartIOS \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
